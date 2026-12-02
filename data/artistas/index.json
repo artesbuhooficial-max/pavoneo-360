@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-09-15",
+  "updatedAt": "2026-12-02",
   "descripcion": "Manifest central de artistas Pavoneo 360. Alimenta el dashboard general de oficina (oficina/global.html). Al dar de alta un artista, añadir aquí su entrada. URLs relativas a la raíz del repo.",
   "artistas": [
     {
@@ -26,6 +26,16 @@
         { "tipo": "dashboard", "nombre": "Dashboard Inversión en Redes", "url": "artistas/epiybrass/dashboard-redes.html" },
         { "tipo": "panel", "nombre": "Panel de proceso (oficina)", "url": "oficina/?id=epiybrass" },
         { "tipo": "panel", "nombre": "Vista del artista", "url": "artistas/?id=epiybrass" }
+      ]
+    },
+    {
+      "id": "jorge-guitarra-clasica",
+      "nombre": "Jorge",
+      "descripcion": "Guitarra clásica · Revisión de postproducción",
+      "emoji": "🎸",
+      "expediente": "data/artistas/jorge-guitarra-clasica.json",
+      "documentos": [
+        { "tipo": "panel", "nombre": "Revisión de postproducción", "url": "artistas/revision-postproduccion.html?id=jorge-guitarra-clasica" }
       ]
     },
     {

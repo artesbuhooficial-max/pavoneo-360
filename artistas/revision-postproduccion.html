@@ -157,6 +157,23 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .featured-card.gift .featured-embed-wrap{border-color:var(--green)}
 .featured-card.gift .btn-gold{background:var(--green);color:#fff}
 .featured-card.gift .btn-gold:hover{background:#146144}
+
+.take-review .featured-title{margin:0}
+.take-review-player{aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#171c20}
+.take-review-player video,.take-review-player iframe{display:block;width:100%;height:100%;border:0}
+.take-review-options{list-style:none;padding:0;margin:16px 0 24px;display:grid;gap:8px}
+.take-review-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff}
+.take-review-preview{font:inherit;font-weight:700;text-align:left;color:var(--blue-deep);background:transparent;border:0;border-radius:5px;padding:8px 0;cursor:pointer;overflow-wrap:anywhere;min-width:0}
+.take-review-preview[aria-pressed="true"]{text-decoration:underline;text-underline-offset:5px}
+.take-review-preview span{margin-right:6px;font-size:.8em}
+.take-review-choice{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;padding:0;margin:0}
+.take-review-choice label{display:flex;gap:5px;align-items:center;padding:6px 0;font-size:13px;cursor:pointer}
+.take-review-choice input{accent-color:var(--blue-deep)}
+.take-review-audio{display:grid;gap:6px;font-weight:700}
+.take-review-audio textarea{width:100%;min-height:100px;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:14px;font-weight:400;resize:vertical}
+.take-review-controls{border:0;padding:0;margin:0;min-width:0}
+.take-review-legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.take-review-actions{margin:14px 0 0;padding:0;background:transparent;border:0;box-shadow:none}
 @media(max-width:600px){
   .featured-title{font-size:21px}
   .featured-embed-wrap{height:60vh}
@@ -193,11 +210,12 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
     </div>
 
     <div id="featuredWrap"></div>
+    <div id="takeReviewWrap"></div>
 
-    <div class="bar">
+    <div class="bar" id="reviewBar">
       <button type="button" class="mode-pill" id="modeToggle" onclick="toggleMode()">🔐 Modo oficina</button>
       <button type="button" class="btn btn-blue" id="btnGuardar" onclick="guardar()">☁ Enviar cambios al equipo</button>
-      <span class="saved-note" id="savedNote"></span>
+      <span class="saved-note" id="savedNote" role="status"></span>
     </div>
 
     <div id="officeToolsWrap"></div>
@@ -235,6 +253,9 @@ let expediente = null;
 let songs = [];
 let driveMaterials = [];
 let featuredLinks = [];
+let takeReview = null;
+let publishedTakeResponses = null;
+let takeResponses = null;
 let pendingDriveMarker = {};
 let editingDriveComment = {};
 let officeMode = false;
@@ -429,24 +450,35 @@ function seekTo(idx, t){
   }
 }
 
+async function fetchExpediente(){
+  const response = await fetch(`../data/artistas/${artistId}.json?t=${Date.now()}`, { cache:'no-store' });
+  if(!response.ok) throw new Error(`Expediente no disponible (${response.status})`);
+  return response.json();
+}
+
 async function init(){
-  loadYouTubeApi();
   if(artistId){
     try{
-      const r = await fetch(`../data/artistas/${artistId}.json?t=${Date.now()}`, { cache:'no-store' });
-      if(r.ok) expediente = await r.json();
+      expediente = await fetchExpediente();
     }catch(e){ console.warn(e); }
   }
   songs = (expediente && expediente.songReviews) || [];
   driveMaterials = (expediente && expediente.driveMaterials) || [];
   featuredLinks = (expediente && expediente.featuredLinks) || [];
-  if(expediente){
+  takeReview = expediente && expediente.takeReview;
+  if(takeReview){
+    document.getElementById('mhSub').textContent = `Hola, ${expediente.displayName}. Revisa las tomas de guitarra y cuéntanos cuáles te interesan.`;
+    renderTakeReview();
+  }else if(expediente){
     document.getElementById('mhSub').textContent =
       `Hola, ${expediente.displayName} 👋 — escucha cada mezcla y mira cada corte, y déjanos tus notas justo en el segundo que quieras cambiar.`;
   }
   if(new URLSearchParams(location.search).get('modo') === 'oficina' && officeUnlocked()) officeMode = true;
 
-  render();
+  if(!takeReview){
+    loadYouTubeApi();
+    render();
+  }
   document.getElementById('loading').style.display = 'none';
   document.getElementById('app').style.display = 'block';
 }
@@ -1207,27 +1239,174 @@ function deleteDriveMaterial(id){
 /* ---- guardado ---- */
 function noteChanged(){
   const note = document.getElementById('savedNote');
-  if(note){ note.className = 'saved-note local'; note.textContent = '📝 Cambios sin enviar — toca "Enviar cambios al equipo"'; }
+  if(note){
+    note.className = 'saved-note local';
+    note.textContent = takeReview ? 'Cambios sin enviar.' : '📝 Cambios sin enviar — toca "Enviar cambios al equipo"';
+  }
 }
+
+function takeDraftKey(){ return `pavoneo360-take-review:${artistId}`; }
+function normalizeTakeResponses(responses){
+  const decisions = Object.fromEntries(takeReview.takes.flatMap(({ id }) => {
+    const decision = responses.decisions?.[id];
+    return decision === 'yes' || decision === 'no' ? [[id, decision]] : [];
+  }));
+  return { decisions, audioNotes: typeof responses.audioNotes === 'string' ? responses.audioNotes : '' };
+}
+function mergeTakeResponses(base, edited, latest){
+  const decisions = Object.fromEntries(takeReview.takes.map(({ id }) => [
+    id, edited.decisions[id] === base.decisions[id] ? latest.decisions[id] : edited.decisions[id]
+  ]));
+  const audioNotes = edited.audioNotes === base.audioNotes ? latest.audioNotes : edited.audioNotes;
+  return normalizeTakeResponses({ decisions, audioNotes });
+}
+function saveTakeDraft(){
+  try{
+    localStorage.setItem(takeDraftKey(), JSON.stringify({ base: publishedTakeResponses, responses: takeResponses }));
+    return true;
+  }catch(e){ return false; }
+}
+function renderTakeReview(){
+  publishedTakeResponses = normalizeTakeResponses(takeReview);
+  takeResponses = structuredClone(publishedTakeResponses);
+  try{
+    const draft = JSON.parse(localStorage.getItem(takeDraftKey()));
+    if(draft){
+      takeResponses = mergeTakeResponses(draft.base, draft.responses, publishedTakeResponses);
+      noteChanged();
+    }
+  }catch(e){ console.warn('No se pudo leer el borrador de tomas.', e); }
+
+  const wrap = document.getElementById('takeReviewWrap');
+  const hasTakes = takeReview.takes.length > 0;
+  wrap.innerHTML = `
+    <section class="featured-card take-review" aria-labelledby="takeReviewTitle">
+      <div class="featured-head"><h1 class="featured-title" id="takeReviewTitle">Tomas de guitarra clásica</h1></div>
+      ${hasTakes ? '<div class="take-review-player" id="takePlayer"></div>' : '<p class="featured-note">Las vistas previas aparecerán aquí cuando estén listas.</p>'}
+      <fieldset class="take-review-controls" id="takeReviewControls" ${hasTakes ? '' : 'disabled'}>
+        <legend class="take-review-legend">Selección y notas</legend>
+        ${hasTakes ? `<ul class="take-review-options">${takeReview.takes.map(({ id, title }, index) => {
+          const decision = takeResponses.decisions[id];
+          return `<li class="take-review-row">
+            <button type="button" class="take-review-preview" data-take="${index}" aria-controls="takePlayer" aria-pressed="false" aria-label="Ver ${escapeHtml(title)}"><span aria-hidden="true">▶</span>${escapeHtml(title)}</button>
+            <fieldset class="take-review-choice">
+              <legend class="take-review-legend">Decisión para ${escapeHtml(title)}</legend>
+              <label><input type="radio" name="take-${index}" value="yes" ${decision === 'yes' ? 'checked' : ''}> Sí, me interesa</label>
+              <label><input type="radio" name="take-${index}" value="no" ${decision === 'no' ? 'checked' : ''}> No me interesa</label>
+            </fieldset>
+          </li>`;
+        }).join('')}</ul>` : ''}
+        <label class="take-review-audio">Notas de audio
+          <textarea id="takeAudioNotes" maxlength="4000" placeholder="Indica la toma y el minuto si quieres señalar un momento concreto."></textarea>
+        </label>
+      </fieldset>
+    </section>`;
+
+  const bar = document.getElementById('reviewBar');
+  wrap.querySelector('section').append(bar);
+  bar.classList.add('take-review-actions');
+  document.getElementById('modeToggle').hidden = true;
+  const send = document.getElementById('btnGuardar');
+  send.textContent = 'Enviar revisión al equipo';
+  send.disabled = !hasTakes;
+
+  const previews = Array.from(wrap.querySelectorAll('[data-take]'));
+  previews.forEach((button, index) => {
+    button.addEventListener('click', () => showTakePreview(previews, index));
+  });
+  if(hasTakes) showTakePreview(previews, 0);
+
+  wrap.querySelectorAll('.take-review-choice input').forEach(input => {
+    input.addEventListener('change', () => {
+      const { id } = takeReview.takes[Number(input.name.slice(5))];
+      takeResponses.decisions[id] = input.value;
+      saveTakeDraft();
+      noteChanged();
+    });
+  });
+  const audioNotes = document.getElementById('takeAudioNotes');
+  audioNotes.value = takeResponses.audioNotes;
+  audioNotes.addEventListener('input', () => {
+    takeResponses.audioNotes = audioNotes.value;
+    saveTakeDraft();
+    noteChanged();
+  });
+}
+
+function showTakePreview(previews, index){
+  if(previews[index].getAttribute('aria-pressed') === 'true') return;
+  previews.forEach((button, position) => button.setAttribute('aria-pressed', String(position === index)));
+  const take = takeReview.takes[index];
+  const title = escapeHtml(take.title);
+  const player = document.getElementById('takePlayer');
+  if(/^[a-zA-Z0-9_-]+$/.test(take.driveId || '')){
+    player.innerHTML = `<iframe src="${driveEmbedUrl({ kind:'file', driveId:take.driveId })}" title="${title}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  }else if(/^[a-zA-Z0-9_-]{11}$/.test(take.youtubeId || '')){
+    player.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${take.youtubeId}" title="${title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  }else{
+    const videoFile = /^https:\/\//i.test(take.videoFile) ? take.videoFile : encodeURIComponent(take.videoFile || '');
+    player.innerHTML = `<video src="${escapeHtml(resolveVideoFileSrc({ videoFile }))}" aria-label="${title}" controls playsinline preload="metadata"></video>`;
+  }
+}
+
 async function guardar(){
   const note = document.getElementById('savedNote');
   const btn = document.getElementById('btnGuardar');
   if(!expediente){ note.className = 'saved-note err'; note.textContent = 'Sin expediente cargado'; return; }
   if(!WEBHOOK){ note.className = 'saved-note err'; note.textContent = 'Publicador no configurado'; return; }
+  const takeControls = document.getElementById('takeReviewControls');
+  if(takeControls && !takeReview.takes.length) return;
+  if(takeControls) takeControls.disabled = true;
   btn.disabled = true; note.className = 'saved-note'; note.textContent = 'Enviando…';
   try{
-    const payload = Object.assign({}, expediente, { songReviews: songs.map(stripTransient), driveMaterials: driveMaterials, featuredLinks: featuredLinks, updatedAt: new Date().toISOString().slice(0,10) });
+    let payload;
+    if(takeReview){
+      const current = await fetchExpediente();
+      if(JSON.stringify(current.takeReview?.takes) !== JSON.stringify(takeReview.takes)){
+        saveTakeDraft();
+        note.className = 'saved-note err';
+        note.textContent = 'La lista de tomas ha cambiado. Recarga la página para ver la versión actual.';
+        return;
+      }
+      const latest = normalizeTakeResponses(current.takeReview);
+      const responses = mergeTakeResponses(publishedTakeResponses, takeResponses, latest);
+      payload = { ...current, takeReview: { ...current.takeReview, ...responses } };
+    }else{
+      payload = { ...expediente, songReviews: songs.map(stripTransient), driveMaterials, featuredLinks };
+    }
+    payload.updatedAt = new Date().toISOString().slice(0,10);
     // text/plain evita el preflight CORS de las webapps de Apps Script
     const r = await fetch(WEBHOOK, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) });
     const body = await r.json().catch(() => null);
     if(r.ok && body && body.status === 'ok'){
-      note.className = 'saved-note ok'; note.textContent = '✓ Enviado — la oficina ya lo ve';
+      if(takeReview){
+        publishedTakeResponses = normalizeTakeResponses(payload.takeReview);
+        takeResponses = structuredClone(publishedTakeResponses);
+        takeReview.takes.forEach(({ id }, index) => {
+          takeControls.querySelectorAll(`input[name="take-${index}"]`).forEach(input => {
+            input.checked = takeResponses.decisions[id] === input.value;
+          });
+        });
+        document.getElementById('takeAudioNotes').value = takeResponses.audioNotes;
+        try{ localStorage.removeItem(takeDraftKey()); }catch(e){ console.warn(e); }
+      }
+      note.className = 'saved-note ok'; note.textContent = takeReview ? 'Revisión enviada al equipo.' : '✓ Enviado — la oficina ya lo ve';
     }else{
       throw new Error((body && body.message) || r.status);
     }
   }catch(e){
-    note.className = 'saved-note err'; note.textContent = '✗ No se pudo enviar (queda guardado en este dispositivo)';
-  }finally{ btn.disabled = false; }
+    note.className = 'saved-note err';
+    if(takeReview){
+      note.textContent = saveTakeDraft()
+        ? 'No se pudo enviar. El borrador está guardado en este dispositivo. Vuelve a intentarlo.'
+        : 'No se pudo enviar. Vuelve a intentarlo antes de cerrar esta página.';
+    }else{
+      note.textContent = '✗ No se pudo enviar (queda guardado en este dispositivo)';
+    }
+  }finally{
+    if(takeControls) takeControls.disabled = false;
+    btn.disabled = false;
+  }
 }
 
 init();
