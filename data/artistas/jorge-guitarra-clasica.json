@@ -3,7 +3,17 @@
   "displayName": "Jorge",
   "updatedAt": "2026-12-02",
   "takeReview": {
-    "takes": [],
+    "takes": [
+      {"id": "chopin-toma-2", "title": "Chopin (toma 2)", "driveId": "1k2LWn_M0uEddRSOFX6Oa9k-ggUfrRgOi"},
+      {"id": "debussy-toma-2", "title": "Debussy (toma 2)", "driveId": "1-D4559lviumxRxKsqmirxxHkB9sYb1jN"},
+      {"id": "mozart-toma-4", "title": "Mozart (toma 4)", "driveId": "1i-mrmH3093Z5gjL2EqhV4_iEsGHdAbpV"},
+      {"id": "brahms-toma-2", "title": "Brahms (toma 2)", "driveId": "1IuFqnT2H6G5yUymnkM1FB3W4QsPxuGpI"},
+      {"id": "hallelujah-toma-2", "title": "Hallelujah (toma 2)", "driveId": "1W2jgo3MGADaPPdZo6lgeeW0iqIcKp1eX"},
+      {"id": "por-un-beso-y-una-flor-toma-2", "title": "Por un beso y una flor (toma 2)", "driveId": "12oEnP4KrEX7A6eiFBM4M863vgy9jT18m"},
+      {"id": "corazon-partido-toma-1", "title": "Corazón partido (toma 1)", "driveId": "1qzmojGnElfLR-YDeplIeu7HHEogf6pLo"},
+      {"id": "entre-dos-aguas-toma-3", "title": "Entre dos aguas (toma 3)", "driveId": "1HXn32SP9KIa4hXItD6fWFbudaxpRvwDL"},
+      {"id": "how-deep-is-your-love-toma-4", "title": "How Deep Is Your Love (toma 4)", "driveId": "19OrlySwBB5eFan_N_FH933Vwy1qv_yAu"}
+    ],
     "decisions": {},
     "audioNotes": ""
   }

@@ -161,6 +161,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .take-review .featured-title{margin:0}
 .take-review-player{aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#171c20}
 .take-review-player video,.take-review-player iframe{display:block;width:100%;height:100%;border:0}
+.take-review-player-link:not([hidden]){display:inline-block;margin-top:8px;color:var(--blue-deep);font-size:13px;font-weight:600}
 .take-review-options{list-style:none;padding:0;margin:16px 0 24px;display:grid;gap:8px}
 .take-review-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff}
 .take-review-preview{font:inherit;font-weight:700;text-align:left;color:var(--blue-deep);background:transparent;border:0;border-radius:5px;padding:8px 0;cursor:pointer;overflow-wrap:anywhere;min-width:0}
@@ -1282,7 +1283,10 @@ function renderTakeReview(){
   wrap.innerHTML = `
     <section class="featured-card take-review" aria-labelledby="takeReviewTitle">
       <div class="featured-head"><h1 class="featured-title" id="takeReviewTitle">Tomas de guitarra clásica</h1></div>
-      ${hasTakes ? '<div class="take-review-player" id="takePlayer"></div>' : '<p class="featured-note">Las vistas previas aparecerán aquí cuando estén listas.</p>'}
+      ${hasTakes ? `
+        <div class="take-review-player" id="takePlayer"></div>
+        <a class="take-review-player-link" id="takeDriveLink" target="_blank" rel="noopener" hidden>Abrir en Drive ↗</a>
+      ` : '<p class="featured-note">Las vistas previas aparecerán aquí cuando estén listas.</p>'}
       <fieldset class="take-review-controls" id="takeReviewControls" ${hasTakes ? '' : 'disabled'}>
         <legend class="take-review-legend">Selección y notas</legend>
         ${hasTakes ? `<ul class="take-review-options">${takeReview.takes.map(({ id, title }, index) => {
@@ -1339,8 +1343,13 @@ function showTakePreview(previews, index){
   const take = takeReview.takes[index];
   const title = escapeHtml(take.title);
   const player = document.getElementById('takePlayer');
-  if(/^[a-zA-Z0-9_-]+$/.test(take.driveId || '')){
-    player.innerHTML = `<iframe src="${driveEmbedUrl({ kind:'file', driveId:take.driveId })}" title="${title}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  const driveLink = document.getElementById('takeDriveLink');
+  const isDrive = /^[a-zA-Z0-9_-]+$/.test(take.driveId || '');
+  driveLink.hidden = !isDrive;
+  if(isDrive){
+    const material = { kind:'file', driveId:take.driveId };
+    driveLink.href = driveOpenUrl(material);
+    player.innerHTML = `<iframe src="${driveEmbedUrl(material)}" title="${title}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
   }else if(/^[a-zA-Z0-9_-]{11}$/.test(take.youtubeId || '')){
     player.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${take.youtubeId}" title="${title}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
   }else{
