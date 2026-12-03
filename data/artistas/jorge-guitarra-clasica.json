@@ -1,7 +1,15 @@
 {
   "artistId": "jorge-guitarra-clasica",
   "displayName": "Jorge",
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
+  "reviewSamples": [
+    {"title": "Vídeo de color y reverb", "kind": "video", "driveId": "1iFiZC0Debg8iHv6B6wwwXyg4F6rJoIbW"},
+    {"title": "Comparativa de color", "kind": "image", "driveId": "1Dnsoubhk7093bVdd3Lcvr_AgJAFFET6n"},
+    {"title": "Color · Luz cálida", "kind": "image", "driveId": "1vIEMfhQukedqpzA84Xx-rXY0wNoY_JED"},
+    {"title": "Color · Luz fría", "kind": "image", "driveId": "1LHALuGjyzCsVi8xbaNlOUqa9oYYpGV5l"},
+    {"title": "Reverb · Antes", "kind": "audio", "driveId": "1rzIETCWTRxpbclYHxoA8KYgV3VD3e2YR"},
+    {"title": "Reverb · Después", "kind": "audio", "driveId": "1KMsx0rrW8MdY_MJxCeT6FuTvf0wbmRI0"}
+  ],
   "takeReview": {
     "takes": [
       {"id": "chopin-toma-2", "title": "Chopin (toma 2)", "driveId": "1k2LWn_M0uEddRSOFX6Oa9k-ggUfrRgOi"},

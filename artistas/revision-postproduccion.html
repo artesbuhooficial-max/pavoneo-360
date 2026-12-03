@@ -158,6 +158,12 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .featured-card.gift .btn-gold{background:var(--green);color:#fff}
 .featured-card.gift .btn-gold:hover{background:#146144}
 
+.review-samples .featured-title{margin:0}
+.review-sample-options{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.review-sample-options button[aria-pressed="true"]{background:var(--blue-deep);border-color:var(--blue-deep);color:#fff}
+.review-sample-frame[data-kind="image"]{aspect-ratio:4/3}
+.review-sample-frame[data-kind="audio"]{aspect-ratio:auto;height:185px}
+
 .take-review .featured-title{margin:0}
 .take-review-player{aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#171c20}
 .take-review-player video,.take-review-player iframe{display:block;width:100%;height:100%;border:0}
@@ -469,6 +475,7 @@ async function init(){
   takeReview = expediente && expediente.takeReview;
   if(takeReview){
     document.getElementById('mhSub').textContent = `Hola, ${expediente.displayName}. Revisa las tomas de guitarra y cuéntanos cuáles te interesan.`;
+    renderReviewSamples(expediente.reviewSamples);
     renderTakeReview();
   }else if(expediente){
     document.getElementById('mhSub').textContent =
@@ -1267,6 +1274,43 @@ function saveTakeDraft(){
     return true;
   }catch(e){ return false; }
 }
+function renderReviewSamples(items){
+  if(!Array.isArray(items)) return;
+  const samples = items.filter(item => item && typeof item.title === 'string' &&
+    ['video','image','audio'].includes(item.kind) && /^[a-zA-Z0-9_-]+$/.test(item.driveId || ''));
+  if(!samples.length) return;
+
+  const wrap = document.getElementById('featuredWrap');
+  wrap.innerHTML = `
+    <section class="featured-card review-samples" aria-labelledby="reviewSampleTitle">
+      <div class="featured-head"><h2 class="featured-title" id="reviewSampleTitle">Pruebas de color y reverb</h2></div>
+      <div class="review-sample-options" role="group" aria-label="Pruebas disponibles">
+        ${samples.map(item => `<button type="button" class="btn-mini" aria-pressed="false" aria-controls="reviewSampleFrame">${escapeHtml(item.title)}</button>`).join('')}
+      </div>
+      <div class="take-review-player review-sample-frame" id="reviewSampleFrame">
+        <iframe loading="lazy" allow="fullscreen" allowfullscreen></iframe>
+      </div>
+      <a class="take-review-player-link" target="_blank" rel="noopener">Abrir en Drive ↗</a>
+    </section>`;
+
+  const buttons = Array.from(wrap.querySelectorAll('button'));
+  const player = wrap.querySelector('.review-sample-frame');
+  const frame = player.querySelector('iframe');
+  const link = wrap.querySelector('a');
+  function select(index){
+    if(buttons[index].getAttribute('aria-pressed') === 'true') return;
+    buttons.forEach((button, position) => button.setAttribute('aria-pressed', String(position === index)));
+    const sample = samples[index];
+    const material = { kind:'file', driveId:sample.driveId };
+    player.dataset.kind = sample.kind;
+    frame.title = sample.title;
+    frame.src = driveEmbedUrl(material);
+    link.href = driveOpenUrl(material);
+  }
+  buttons.forEach((button, index) => button.addEventListener('click', () => select(index)));
+  select(0);
+}
+
 function renderTakeReview(){
   publishedTakeResponses = normalizeTakeResponses(takeReview);
   takeResponses = structuredClone(publishedTakeResponses);
