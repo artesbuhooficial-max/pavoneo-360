@@ -89,6 +89,18 @@ Al cargar, hace `fetch` a `../data/artistas/{id}.json` (donde `{id}` viene del p
 `?id=` de la URL). Si el fetch falla o no hay `?id=`, cae de vuelta a `localStorage`
 sin romper nada.
 
+### Revisión de postproducción y WhatsApp
+
+Al dar de alta una revisión, registra el panel
+`artistas/revision-postproduccion.html?id={slug}` en `data/artistas/index.json`.
+La acción de GitHub genera la tarjeta Open Graph a partir de la ficha del artista.
+Para compartir la tarjeta personalizada, usa
+`https://pavoneo360.com/artistas/compartir-revision/{slug}.html`.
+Ese enlace abre el panel existente.
+
+Para generar las tarjetas antes de publicar, ejecuta
+`python scripts/generar-previas-revision.py` desde la raíz.
+
 ### `mezcla/index.html` — Mix Studio
 
 App React 18 (CDN + Babel standalone, sin build step). Herramienta para la sesion de

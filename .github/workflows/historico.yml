@@ -3,12 +3,15 @@ name: Histórico de progreso de artistas
 # Registra un snapshot en data/historico/{slug}.json cada vez que cambia un
 # expediente (o una vez al día como red de seguridad). El dashboard general
 # usa este histórico para calcular cuántos días lleva cada artista en su fase.
+# También mantiene las tarjetas públicas de los paneles de revisión del directorio.
 
 on:
   push:
     branches: [main]
     paths:
       - "data/artistas/*.json"
+      - "scripts/generar-previas-revision.py"
+      - ".github/workflows/historico.yml"
   schedule:
     - cron: "15 6 * * *"   # diario a las 06:15 UTC
   workflow_dispatch:
@@ -32,7 +35,6 @@ jobs:
           dir_art = Path("data/artistas")
           dir_hist = Path("data/historico")
           dir_hist.mkdir(exist_ok=True)
-          cambios = False
 
           for f in sorted(dir_art.glob("*.json")):
               if f.name == "index.json":
@@ -68,21 +70,20 @@ jobs:
                   hf.write_text(json.dumps(hist, indent=2, ensure_ascii=False) + "\n",
                                 encoding="utf-8")
                   print(f"Snapshot añadido: {slug} ({exp.get('currentStep')})")
-                  cambios = True
               else:
                   print(f"Sin cambios: {slug}")
 
-          Path("cambios.flag").write_text("1" if cambios else "0")
+      - name: Generar vistas previas de revisión
+        run: python3 scripts/generar-previas-revision.py
 
-      - name: Commit del histórico
+      - name: Publicar el histórico y las vistas previas
         run: |
-          if [ "$(cat cambios.flag)" = "1" ]; then
+          git add data/historico/ artistas/compartir-revision/
+          if ! git diff --cached --quiet; then
             git config user.name "pavoneo-bot"
             git config user.email "actions@github.com"
-            rm cambios.flag
-            git add data/historico/
-            git commit -m "historico: snapshot automático de expedientes"
+            git commit -m "Actualiza el histórico y las vistas previas de revisión"
             git push
           else
-            echo "Sin cambios que registrar."
+            echo "Sin cambios que publicar."
           fi
