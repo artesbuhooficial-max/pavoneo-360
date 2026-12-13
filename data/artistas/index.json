@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-13",
   "descripcion": "Manifest central de artistas Pavoneo 360. Alimenta el dashboard general de oficina (oficina/global.html). Al dar de alta un artista, añadir aquí su entrada. URLs relativas a la raíz del repo.",
   "artistas": [
     {
@@ -36,6 +36,16 @@
       "expediente": "data/artistas/jorge-guitarra-clasica.json",
       "documentos": [
         { "tipo": "panel", "nombre": "Revisión de postproducción", "url": "artistas/revision-postproduccion.html?id=jorge-guitarra-clasica" }
+      ]
+    },
+    {
+      "id": "lourdes",
+      "nombre": "Lourdes",
+      "descripcion": "Revisión de postproducción",
+      "emoji": "🎵",
+      "expediente": "data/artistas/lourdes.json",
+      "documentos": [
+        { "tipo": "panel", "nombre": "Revisión de postproducción", "url": "artistas/revision-postproduccion.html?id=lourdes" }
       ]
     },
     {
