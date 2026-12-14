@@ -1,7 +1,7 @@
 {
   "artistId": "lourdes",
   "displayName": "Lourdes",
-  "updatedAt": "2026-12-13",
+  "updatedAt": "2026-12-14",
   "publicLinks": [],
   "featuredLinks": [],
   "driveMaterials": [],
@@ -10,13 +10,20 @@
       "id": "mil-canciones",
       "songName": "Mil Canciones",
       "audio": {
-        "activeVersionId": "mil-canciones-v1",
+        "activeVersionId": "mil-canciones-v2",
         "versions": [
           {
             "id": "mil-canciones-v1",
             "version": "V.1",
             "versionDate": "2026-12-13",
             "audioFile": "mil-canciones-v1.mp3",
+            "comments": []
+          },
+          {
+            "id": "mil-canciones-v2",
+            "version": "V.2",
+            "versionDate": "2026-12-14",
+            "audioFile": "mil-canciones-v2.mp3",
             "comments": []
           }
         ]
