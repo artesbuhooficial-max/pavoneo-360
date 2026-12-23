@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lourdes · Segundo acercamiento</title>
+<link rel="canonical" href="https://pavoneo360.com/artistas/lourdes/segundo-acercamiento.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Pavoneo 360º · Artes Búho">
+<meta property="og:title" content="Lourdes · Segundo acercamiento">
+<meta property="og:description" content="Compara la instrumental, la voz del móvil y la canción completa.">
+<meta property="og:url" content="https://pavoneo360.com/artistas/lourdes/segundo-acercamiento.html">
+<meta property="og:image" content="https://pavoneo360.com/images/social/og-revision-postproduccion.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pavoneo 360º y el equipo de Artes Búho en el estudio">
+<style>
+  :root {
+    font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+    color: #143663;
+    background: #f7fbff;
+    --blue: #0d56bb;
+    --muted: #365877;
+    --border: #c8dff7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { width: min(100% - 2rem, 58rem); margin: clamp(2rem, 7vw, 5rem) auto; }
+  header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  header img { width: 3.75rem; height: auto; }
+  h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.65rem); line-height: 1.15; }
+  .artist { margin: 0 0 .2rem; color: var(--muted); font-weight: 600; }
+  .comparison { padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--border); border-radius: 1.25rem; background: #fff; }
+  .instructions { margin: 0 0 1rem; color: var(--muted); }
+  .tracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+  .track {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    width: 100%;
+    padding: .9rem;
+    border: 1px solid var(--border);
+    border-radius: .8rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .track::before {
+    content: "";
+    flex: 0 0 1rem;
+    height: 1rem;
+    margin-top: .2rem;
+    border: 2px solid #6c89a5;
+    border-radius: 50%;
+  }
+  .track:hover, .track[aria-pressed="true"] { border-color: var(--blue); background: #edf5ff; }
+  .track[aria-pressed="true"]::before { border: .3rem solid var(--blue); }
+  .track:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .track strong, .track small { display: block; }
+  .track small { margin-top: .25rem; color: var(--muted); font-size: .94rem; }
+  audio { display: block; width: 100%; margin-top: 1rem; }
+  @media (max-width: 42rem) {
+    .tracks { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../pavoneo-logo-v2.png" alt="Artes Búho">
+    <div>
+      <p class="artist">Lourdes</p>
+      <h1>Segundo acercamiento</h1>
+    </div>
+  </header>
+
+  <section class="comparison" aria-label="Comparar las tres escuchas">
+    <p class="instructions">Elige una opción y dale al play. Puedes cambiar de audio para comparar el mismo momento.</p>
+    <div class="tracks" role="group" aria-label="Elige qué escuchar">
+      <button class="track" type="button" aria-pressed="true" data-audio="audio/segundo-acercamiento/instrumental.mp3">
+        <span><strong>Instrumental</strong><small>Esta es la instrumental. Escucharás solo la música, sin voces.</small></span>
+      </button>
+      <button class="track" type="button" aria-pressed="false" data-audio="audio/segundo-acercamiento/voz-de-telefono.mp3">
+        <span><strong>Voz del móvil</strong><small>En esta versión usamos tu voz, extraída del audio que grabaste con el móvil.</small></span>
+      </button>
+      <button class="track" type="button" aria-pressed="false" data-audio="audio/segundo-acercamiento/cancion-completa.mp3">
+        <span><strong>Canción completa</strong><small>Así suena la canción con la música y las voces juntas.</small></span>
+      </button>
+    </div>
+    <audio id="player" controls preload="metadata" aria-label="Reproducir instrumental" src="audio/segundo-acercamiento/instrumental.mp3"></audio>
+    <noscript>
+      <p>También puedes abrir <a href="audio/segundo-acercamiento/voz-de-telefono.mp3">la voz del móvil</a> y <a href="audio/segundo-acercamiento/cancion-completa.mp3">la canción completa</a>.</p>
+    </noscript>
+  </section>
+</main>
+<script>
+  const player = document.getElementById('player');
+  const options = document.querySelectorAll('.track');
+  let activeOption = options[0];
+  let pendingTime = null;
+
+  player.addEventListener('loadedmetadata', () => {
+    if (pendingTime === null) return;
+    player.currentTime = Math.min(pendingTime, player.duration);
+    pendingTime = null;
+  });
+
+  options.forEach(option => {
+    option.addEventListener('click', () => {
+      if (option === activeOption) return;
+
+      pendingTime = pendingTime ?? player.currentTime;
+      const keepPlaying = !player.paused && !player.ended;
+      activeOption.setAttribute('aria-pressed', 'false');
+      option.setAttribute('aria-pressed', 'true');
+      activeOption = option;
+      player.setAttribute('aria-label', 'Reproducir ' + option.querySelector('strong').textContent.toLowerCase());
+      player.src = option.dataset.audio;
+
+      if (keepPlaying) player.play().catch(() => {
+        // El botón de reproducción sigue disponible si el navegador pausa el audio.
+      });
+    });
+  });
+</script>
+</body>
+</html>
